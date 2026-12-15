@@ -87,7 +87,7 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.flaze
-          track: internal
+          tracks: internal
           status: completed
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
       - name: Remove temporary signing key
