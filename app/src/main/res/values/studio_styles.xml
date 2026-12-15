@@ -86,9 +86,8 @@
         <item name="android:paddingBottom">0dp</item>
         <item name="iconPadding">0dp</item>
         <item name="iconGravity">textStart</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconTint">@color/octave_icon</item>
         <item name="cornerRadius">8dp</item>
         <item name="strokeWidth">0dp</item>
         <item name="backgroundTint">@android:color/transparent</item>

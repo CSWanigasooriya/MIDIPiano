@@ -129,7 +129,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:contentDescription="@string/transpose_down"
-                android:text="@string/octave_minus" />
+                app:icon="@drawable/ic_octave_minus" />
 
             <TextView
                 android:id="@+id/octaveText"
@@ -146,7 +146,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:contentDescription="@string/transpose_up"
-                android:text="@string/octave_plus" />
+                app:icon="@drawable/ic_octave_plus" />
         </LinearLayout>
     </LinearLayout>
     <com.flaze.PianoKeyboardView android:id="@+id/pianoKeyboard" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />

@@ -35,8 +35,6 @@
     <string name="transpose">Transpose</string>
 
     <string name="transpose_down">- Oct</string>
-    <string name="octave_minus">−</string>
-    <string name="octave_plus">+</string>
     <string name="transpose_up">+ Oct</string>
     <string name="sustain">Sustain</string>
     <string name="sustain_description">Hold notes after releasing keys</string>
