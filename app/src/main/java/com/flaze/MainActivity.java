@@ -276,13 +276,20 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         if (billing == null || premiumContent == null) return;
         ((TextView) premiumContent.findViewById(R.id.priceText)).setText(billing.getProPrice());
         ((TextView) premiumContent.findViewById(R.id.billingStatus)).setText(billing.getStatus());
+        boolean pro = billing.isPro();
         MaterialButton buy = premiumContent.findViewById(R.id.purchaseButton);
-        buy.setEnabled(!billing.isBusy() && !billing.isRestoring() && !billing.isPro());
-        buy.setText(billing.canPurchase() ? getString(R.string.buy_price, billing.getProPrice())
+        buy.setEnabled(!billing.isBusy() && !billing.isRestoring() && !pro);
+        buy.setText(pro ? getString(R.string.pro_unlocked_button)
+                : billing.canPurchase() ? getString(R.string.buy_price, billing.getProPrice())
                 : getString(billing.isBusy() ? R.string.loading_price : R.string.retry));
         MaterialButton restore = premiumContent.findViewById(R.id.restoreButton);
         restore.setEnabled(!billing.isRestoring());
         restore.setText(billing.isRestoring() ? R.string.restoring : R.string.restore_purchase);
+        // Owned state: swap the price/restore block for a confirmation.
+        if (pro) ((TextView) premiumContent.findViewById(R.id.priceText)).setText(R.string.pro_unlocked_title);
+        if (pro) ((TextView) premiumContent.findViewById(R.id.billingStatus)).setText(R.string.pro_active);
+        premiumContent.findViewById(R.id.oneTimeText).setVisibility(pro ? View.GONE : View.VISIBLE);
+        restore.setVisibility(pro ? View.GONE : View.VISIBLE);
     }
     private void updateProUI() {
         if (billing == null) return;
@@ -290,10 +297,7 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         MaterialButton button = findViewById(R.id.premiumButton);
         button.setText(pro ? R.string.premium_badge : R.string.premium);
         button.setEnabled(true);
-        button.setOnClickListener(v -> {
-            if (billing.isPro()) toast(getString(R.string.pro_active));
-            else showPremium();
-        });
+        button.setOnClickListener(v -> showPremium());
         if (pro) {
             resetBanner();
         } else loadBanner();

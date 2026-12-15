@@ -98,6 +98,8 @@
 
     <string name="appearance">Appearance</string>
     <string name="appearance_value">Theme · %1$s</string>
+    <string name="pro_unlocked_title">Pro unlocked</string>
+    <string name="pro_unlocked_button">Unlocked</string>
     <string name="pro_active">Piano Studio Pro is active. All sounds and controls are unlocked.</string>
     <string-array name="appearance_options">
         <item>System</item>
