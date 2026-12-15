@@ -3,21 +3,26 @@
     "chrome-devtools": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--registry", "https://registry.npmjs.org", "chrome-devtools-mcp@1.10.1"]
-    },
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/"
+      "args": [
+        "--registry",
+        "https://registry.npmjs.org",
+        "chrome-devtools-mcp@1.10.1",
+        "--autoConnect"
+      ]
     },
     "markitdown": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["markitdown-mcp@0.0.1a4"]
+      "args": [
+        "markitdown-mcp@0.0.1a4"
+      ]
     },
     "playwright": {
       "type": "stdio",
       "command": "npx",
-      "args": ["@playwright/mcp@latest"]
+      "args": [
+        "@playwright/mcp@latest"
+      ]
     }
   }
 }
