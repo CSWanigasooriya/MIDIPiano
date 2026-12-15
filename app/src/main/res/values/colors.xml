@@ -10,16 +10,16 @@
     <color name="md_theme_onPrimaryContainer">#002019</color>
 
     <!-- Secondary colors (Warm Violet) -->
-    <color name="md_theme_secondary">#5C5D72</color>
+    <color name="md_theme_secondary">#4A635D</color>
     <color name="md_theme_onSecondary">#FFFFFF</color>
     <color name="md_theme_secondaryContainer">#DCE6E1</color>
     <color name="md_theme_onSecondaryContainer">#17241E</color>
 
     <!-- Tertiary colors (Soft Teal) -->
-    <color name="md_theme_tertiary">#78536B</color>
+    <color name="md_theme_tertiary">#456179</color>
     <color name="md_theme_onTertiary">#FFFFFF</color>
-    <color name="md_theme_tertiaryContainer">#FFD7EE</color>
-    <color name="md_theme_onTertiaryContainer">#2E1126</color>
+    <color name="md_theme_tertiaryContainer">#D0E5F3</color>
+    <color name="md_theme_onTertiaryContainer">#001E2D</color>
 
     <!-- Error colors -->
     <color name="md_theme_error">#BA1A1A</color>
@@ -29,28 +29,36 @@
 
     <!-- Background colors -->
     <color name="md_theme_background">#F6F8F5</color>
-    <color name="md_theme_onBackground">#1B1B1F</color>
+    <color name="md_theme_onBackground">#191C1B</color>
 
     <!-- Surface colors -->
     <color name="md_theme_surface">#F6F8F5</color>
-    <color name="md_theme_onSurface">#1B1B1F</color>
-    <color name="md_theme_surfaceVariant">#DCE3DE</color>
-    <color name="md_theme_onSurfaceVariant">#46464F</color>
+    <color name="md_theme_onSurface">#191C1B</color>
+    <color name="md_theme_surfaceVariant">#DAE5DF</color>
+    <color name="md_theme_onSurfaceVariant">#3F4945</color>
 
     <!-- Outline colors -->
-    <color name="md_theme_outline">#777680</color>
-    <color name="md_theme_outlineVariant">#C7C5D0</color>
+    <color name="md_theme_outline">#6F7975</color>
+    <color name="md_theme_outlineVariant">#BFC9C4</color>
 
     <!-- Surface container hierarchy -->
     <color name="md_theme_surfaceContainerLowest">#FFFFFF</color>
-    <color name="md_theme_surfaceContainerLow">#F5F3F7</color>
-    <color name="md_theme_surfaceContainer">#EFECF1</color>
-    <color name="md_theme_surfaceContainerHigh">#E9E7EB</color>
-    <color name="md_theme_surfaceContainerHighest">#E4E1E6</color>
+    <color name="md_theme_surfaceContainerLow">#F0F5F2</color>
+    <color name="md_theme_surfaceContainer">#EBF0ED</color>
+    <color name="md_theme_surfaceContainerHigh">#E5EBE7</color>
+    <color name="md_theme_surfaceContainerHighest">#E0E6E2</color>
 
     <!-- Inverse colors -->
 
     <!-- Scrim and special -->
+
+    <!-- Outline for interactive controls (fields, buttons): 3:1 against the surface. -->
+    <color name="control_stroke">#7B8681</color>
+
+    <!-- Pro / premium accent: gold. Text+icon 6.2:1 on the fill, outline 3.5:1 on the surface. -->
+    <color name="pro_badge_fill">#FFF1CC</color>
+    <color name="pro_badge_content">#7A5200</color>
+    <color name="pro_badge_stroke">#B07A00</color>
 
     <!-- Transparent variants for effects -->
     <color name="md_theme_primary_transparent">#33006B5B</color>

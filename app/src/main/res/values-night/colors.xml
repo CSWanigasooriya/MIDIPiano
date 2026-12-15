@@ -10,16 +10,16 @@
     <color name="md_theme_onPrimaryContainer">#A0F2DB</color>
 
     <!-- Secondary colors (Warm Violet - Dark) -->
-    <color name="md_theme_secondary">#C5C4DD</color>
-    <color name="md_theme_onSecondary">#2E2F42</color>
-    <color name="md_theme_secondaryContainer">#444559</color>
-    <color name="md_theme_onSecondaryContainer">#E1E0F9</color>
+    <color name="md_theme_secondary">#B1CCC5</color>
+    <color name="md_theme_onSecondary">#1C3530</color>
+    <color name="md_theme_secondaryContainer">#334B46</color>
+    <color name="md_theme_onSecondaryContainer">#CCE8E1</color>
 
     <!-- Tertiary colors (Soft Teal - Dark) -->
-    <color name="md_theme_tertiary">#E6BAD7</color>
-    <color name="md_theme_onTertiary">#45263C</color>
-    <color name="md_theme_tertiaryContainer">#5E3C53</color>
-    <color name="md_theme_onTertiaryContainer">#FFD7EE</color>
+    <color name="md_theme_tertiary">#A8CBE4</color>
+    <color name="md_theme_onTertiary">#0A3349</color>
+    <color name="md_theme_tertiaryContainer">#2A4A61</color>
+    <color name="md_theme_onTertiaryContainer">#D0E5F3</color>
 
     <!-- Error colors - Dark -->
     <color name="md_theme_error">#FFB4AB</color>
@@ -49,6 +49,12 @@
     <color name="md_theme_surfaceContainerHighest">#353438</color>
 
     <!-- Transparent variants for effects -->
+    <!-- Interactive control outline: unchanged from the previous outline variant in dark. -->
+    <color name="control_stroke">#46464F</color>
+    <color name="pro_badge_fill">#4A3700</color>
+    <color name="pro_badge_content">#FFD76A</color>
+    <color name="pro_badge_stroke">#E0A800</color>
+
     <color name="md_theme_primary_transparent">#3364D8C0</color>
 
     <!-- Piano key colors - Dark Theme optimized -->

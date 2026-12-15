@@ -2,7 +2,11 @@ package com.flaze;
 
 import android.content.Context;
 import android.content.Intent;
+import android.animation.ArgbEvaluator;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
@@ -11,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.LayoutInflater;
+import android.view.animation.LinearInterpolator;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -22,6 +27,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -35,6 +41,9 @@ import com.google.android.gms.ads.MobileAds;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
@@ -53,6 +62,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.List;
+import java.util.function.IntSupplier;
 
 public class MainActivity extends AppCompatActivity implements BillingManager.BillingListener, PianoKeyboardView.NoteListener {
     private static final int[] FREE = {0, 10, 24, 40, 56, 73};
@@ -68,6 +78,13 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
     private PianoKeyboardView keyboard;
     private MaterialButton recordButton, playButton, exportButton, metroButton;
     private TextView sessionStatus;
+    private View recordDot;
+    private ObjectAnimator dotPulse;
+    private LinearProgressIndicator playbackProgress;
+    private ColorStateList recordTint, recordText, recordIconTint, recordStroke;
+    private long playStart, playLength;
+    private ColorStateList metroTint;
+    private ValueAnimator beatFlash;
     private BottomSheetDialog premiumSheet, controlsSheet;
     private View premiumContent, controlsContent;
     private ConsentInformation consent;
@@ -120,6 +137,13 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         exportButton = findViewById(R.id.exportButton);
         metroButton = findViewById(R.id.metronomeButton);
         sessionStatus = findViewById(R.id.sessionStatus);
+        recordDot = findViewById(R.id.recordDot);
+        playbackProgress = findViewById(R.id.playbackProgress);
+        recordTint = recordButton.getBackgroundTintList();
+        recordText = recordButton.getTextColors();
+        recordIconTint = recordButton.getIconTint();
+        recordStroke = recordButton.getStrokeColor();
+        metroTint = metroButton.getBackgroundTintList();
         midi = MidiDriver.getInstance();
         midi.setOnMidiStartListener(() -> main.post(() -> {
             if (destroyed || !resumed) return;
@@ -171,8 +195,10 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
                         recreate();
                     }
                 }).setNegativeButton(android.R.string.cancel, null).show());
-        controlsContent.findViewById(R.id.transposeDown).setOnClickListener(v -> setTranspose(transpose - 12));
-        controlsContent.findViewById(R.id.transposeUp).setOnClickListener(v -> setTranspose(transpose + 12));
+        MaterialSwitch haptics = controlsContent.findViewById(R.id.hapticsSwitch);
+        haptics.setChecked(prefs.getBoolean("haptics", true));
+        keyboard.setHaptics(haptics.isChecked());
+        haptics.setOnCheckedChangeListener((v, checked) -> { keyboard.setHaptics(checked); prefs.edit().putBoolean("haptics", checked).apply(); });
         MaterialSwitch pedal = controlsContent.findViewById(R.id.sustainSwitch);
         pedal.setChecked(sustain);
         pedal.setOnCheckedChangeListener((v, checked) -> { sustain = checked; send(0xb0,64,checked ? 127 : 0); saveSettings(); });
@@ -206,9 +232,10 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         premiumSheet.setOnDismissListener(dialog -> stopPreview());
         MaterialAutoCompleteTextView sound = premiumContent.findViewById(R.id.previewSelector);
         String[] names = getResources().getStringArray(R.array.instrument_array_pro);
-        sound.setAdapter(new ArrayAdapter<>(this, R.layout.item_dropdown_sound, names));
+        sound.setAdapter(new SoundAdapter(names, PRO, () -> previewProgram));
+        styleDropdown(sound);
         sound.setText(names[4],false);
-        sound.setOnItemClickListener((parent,view,pos,id) -> { stopPreview(); previewProgram = PRO[pos]; });
+        sound.setOnItemClickListener((parent,view,pos,id) -> { stopPreview(); previewProgram = PRO[pos]; sound.clearFocus(); });
         premiumContent.findViewById(R.id.previewButton).setOnClickListener(v -> previewSound());
         premiumContent.findViewById(R.id.purchaseButton).setOnClickListener(v -> {
             if (billing.canPurchase()) billing.launchPurchaseFlow(); else billing.refresh();
@@ -280,9 +307,31 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         for (int i = 0; i < codes.length; i++) if (codes[i] == program) selected = i;
         if (program != codes[selected]) { silence(); program = codes[selected]; send(0xc0,program,0); }
         MaterialAutoCompleteTextView selector = findViewById(R.id.selector);
-        selector.setAdapter(new ArrayAdapter<>(this, R.layout.item_dropdown_sound, names));
+        selector.setAdapter(new SoundAdapter(names, codes, () -> program));
+        styleDropdown(selector);
         selector.setText(names[selected], false);
-        selector.setOnItemClickListener((parent, view, pos, id) -> { silence(); program = codes[pos]; send(0xc0,program,0); saveSettings(); });
+        selector.setOnItemClickListener((parent, view, pos, id) -> { silence(); program = codes[pos]; send(0xc0,program,0); saveSettings(); selector.clearFocus(); });
+    }
+    /** Rounded popup with a small gap below the field, matching the toolbar's shape language. */
+    private void styleDropdown(MaterialAutoCompleteTextView view) {
+        view.setDropDownBackgroundDrawable(AppCompatResources.getDrawable(this, R.drawable.bg_dropdown_popup));
+        view.setDropDownVerticalOffset((int) (6 * getResources().getDisplayMetrics().density));
+    }
+    /** Sound list rows: spaced, rounded, with the current sound highlighted and checked. */
+    private final class SoundAdapter extends ArrayAdapter<String> {
+        private final int[] codes;
+        private final IntSupplier selected;
+        SoundAdapter(String[] names, int[] codes, IntSupplier selected) {
+            super(MainActivity.this, R.layout.item_instrument, R.id.itemText, names);
+            this.codes = codes; this.selected = selected;
+        }
+        @NonNull @Override public View getView(int position, View convert, @NonNull ViewGroup parent) {
+            View row = super.getView(position, convert, parent);
+            boolean current = position < codes.length && codes[position] == selected.getAsInt();
+            row.findViewById(R.id.itemRow).setActivated(current);
+            row.findViewById(R.id.itemCheck).setVisibility(current ? View.VISIBLE : View.GONE);
+            return row;
+        }
     }
     private void setTranspose(int value) {
         silence(); transpose = Math.max(-24,Math.min(24,value)); keyboard.setBase(48 + transpose); updateOctave(); saveSettings();
@@ -347,21 +396,64 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         if (!audioReady || !take.hasNotes()) return;
         silence(); playing = true; keyboard.setEnabled(false);
         List<MidiRecording.Event> events = take.snapshot(); long start = SystemClock.uptimeMillis();
-        for (MidiRecording.Event e : events) playback.postAtTime(() -> { if (playing) send(e.status,e.data1,e.data2); }, start + e.timeMs);
-        playback.postAtTime(this::stopPlayback, start + events.get(events.size()-1).timeMs + 100); updateSession();
+        for (MidiRecording.Event e : events) playback.postAtTime(() -> {
+            if (!playing) return;
+            send(e.status,e.data1,e.data2);
+            if (e.status == 0x90 && e.data2 > 0) keyboard.showNote(e.data1, true);
+            else if (e.status == 0x80 || e.status == 0x90) keyboard.showNote(e.data1, false);
+        }, start + e.timeMs);
+        playStart = start; playLength = Math.max(1, events.get(events.size()-1).timeMs + 100);
+        playback.postAtTime(this::stopPlayback, start + playLength); updateSession(); main.post(progressTick);
     }
+    private final Runnable progressTick = new Runnable() {
+        @Override public void run() {
+            if (!playing) return;
+            playbackProgress.setProgress((int) Math.min(1000, (SystemClock.uptimeMillis() - playStart) * 1000 / playLength));
+            main.postDelayed(this, 50);
+        }
+    };
     private void stopPlayback() {
-        playback.removeCallbacksAndMessages(null);
+        playback.removeCallbacksAndMessages(null); main.removeCallbacks(progressTick);
         if (playing) { playing = false; silence(); send(0xc0,program,0); }
         keyboard.setEnabled(true); updateSession();
     }
     private void updateSession() {
         if (recordButton == null) return;
-        recordButton.setText(recording ? R.string.stop : R.string.record); playButton.setText(playing ? R.string.stop : R.string.replay);
+        recordButton.setText(recording ? R.string.stop : R.string.record);
+        recordButton.setIconResource(recording ? R.drawable.ic_stop : R.drawable.ic_record);
+        if (recording) {
+            ColorStateList error = ColorStateList.valueOf(MaterialColors.getColor(recordButton, androidx.appcompat.R.attr.colorError));
+            recordButton.setBackgroundTintList(error); recordButton.setStrokeColor(error);
+            ColorStateList onError = ColorStateList.valueOf(MaterialColors.getColor(recordButton, com.google.android.material.R.attr.colorOnError));
+            recordButton.setTextColor(onError); recordButton.setIconTint(onError);
+        } else {
+            recordButton.setBackgroundTintList(recordTint); recordButton.setStrokeColor(recordStroke); recordButton.setTextColor(recordText); recordButton.setIconTint(recordIconTint);
+        }
+        playButton.setText(playing ? R.string.stop : R.string.replay);
+        playButton.setIconResource(playing ? R.drawable.ic_stop : R.drawable.ic_play);
         playButton.setEnabled(!recording && take.hasNotes()); exportButton.setEnabled(!recording && !playing && take.hasNotes());
         findViewById(R.id.selector).setEnabled(!playing);
-        sessionStatus.setText(recording ? getString(R.string.recording_time, (SystemClock.uptimeMillis()-recordStart)/1000)
-                : getString(playing ? R.string.playing_take : take.hasNotes() ? R.string.take_ready : R.string.studio_hint));
+        if (recording) {
+            long seconds = (SystemClock.uptimeMillis() - recordStart) / 1000;
+            sessionStatus.setText(getString(R.string.recording_time, seconds / 60, seconds % 60));
+        } else sessionStatus.setText(getString(playing ? R.string.playing_take : take.hasNotes() ? R.string.take_ready : R.string.studio_hint));
+        setRecordingIndicator(recording);
+        playbackProgress.setVisibility(playing ? View.VISIBLE : View.INVISIBLE);
+        if (!playing) playbackProgress.setProgress(0);
+    }
+    /** A gently pulsing red dot beside the timer while a take is being captured. */
+    private void setRecordingIndicator(boolean on) {
+        if (on == (dotPulse != null)) return;
+        if (on) {
+            recordDot.setVisibility(View.VISIBLE);
+            dotPulse = ObjectAnimator.ofFloat(recordDot, View.ALPHA, 1f, .2f);
+            dotPulse.setDuration(700); dotPulse.setRepeatMode(ObjectAnimator.REVERSE);
+            dotPulse.setRepeatCount(ObjectAnimator.INFINITE); dotPulse.setInterpolator(new LinearInterpolator());
+            dotPulse.start();
+        } else {
+            dotPulse.cancel(); dotPulse = null;
+            recordDot.setAlpha(1f); recordDot.setVisibility(View.GONE);
+        }
     }
     private void exportTake() {
         try {
@@ -393,13 +485,32 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!metronome || tone == null) return;
-            tone.startTone(beat++ % 4 == 0 ? ToneGenerator.TONE_PROP_BEEP2 : ToneGenerator.TONE_PROP_BEEP, 40);
+            boolean accent = beat++ % 4 == 0;
+            tone.startTone(accent ? ToneGenerator.TONE_PROP_BEEP2 : ToneGenerator.TONE_PROP_BEEP, 40);
+            flashBeat(accent);
             beatAt += 60000 / bpm; if (beatAt < SystemClock.uptimeMillis()) beatAt = SystemClock.uptimeMillis(); main.postAtTime(this,beatAt);
         }
     };
 
+    /** Brief colour flash on the beat; stays inside the button so it never spills past the screen margin. */
+    private void flashBeat(boolean accent) {
+        if (beatFlash != null) beatFlash.cancel();
+        int rest = metroTint.getColorForState(metroButton.getDrawableState(), metroTint.getDefaultColor());
+        int peak = MaterialColors.getColor(metroButton, androidx.appcompat.R.attr.colorPrimary);
+        beatFlash = ValueAnimator.ofObject(new ArgbEvaluator(), androidx.core.graphics.ColorUtils.blendARGB(rest, peak, accent ? 1f : .5f), rest);
+        beatFlash.setDuration(260);
+        beatFlash.addUpdateListener(a -> metroButton.setBackgroundTintList(ColorStateList.valueOf((int) a.getAnimatedValue())));
+        beatFlash.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean cancelled;
+            @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
+            @Override public void onAnimationEnd(android.animation.Animator a) { if (!cancelled) metroButton.setBackgroundTintList(metroTint); }
+        });
+        beatFlash.start();
+    }
     private void stopMetronome() {
         metronome = false;
+        if (beatFlash != null) { beatFlash.cancel(); beatFlash = null; }
+        if (metroTint != null) metroButton.setBackgroundTintList(metroTint);
         main.removeCallbacks(tick);
         if (tone != null) tone.stopTone();
         metroButton.setContentDescription(getString(R.string.metronome));
@@ -471,5 +582,10 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
     @Override public void onPurchaseError(String message) { toast(message); }
     @Override public void onProStatusChanged(boolean pro) { updateProUI(); }
     @Override public void onBillingStateChanged() { refreshPremium(); }
-    private void toast(String message) { Toast.makeText(this,message,Toast.LENGTH_LONG).show(); }
+    /** Snackbar above the keys; falls back to a Toast while a sheet covers the studio. */
+    private void toast(String message) {
+        boolean sheetOpen = (controlsSheet != null && controlsSheet.isShowing()) || (premiumSheet != null && premiumSheet.isShowing());
+        if (sheetOpen || destroyed) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); return; }
+        Snackbar.make(findViewById(R.id.studioRoot), message, Snackbar.LENGTH_LONG).setAnchorView(keyboard).show();
+    }
 }

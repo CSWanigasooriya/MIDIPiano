@@ -41,6 +41,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs beside the Play build without clobbering its data or signature.
+            applicationIdSuffix = ".debug"
+        }
         release {
             if (System.getenv('ANDROID_KEYSTORE_PATH')) signingConfig = signingConfigs.release
             // R8 shrinking + obfuscation (Play flags 0% obfuscation). The mapping file is bundled

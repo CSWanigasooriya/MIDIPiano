@@ -15,7 +15,7 @@
     <string name="studio_hint">Play something. Capture an idea.</string>
     <string name="new_take_title">Record a new take?</string>
     <string name="new_take_message">This replaces your last take. Save it as MIDI first if you want to keep it.</string>
-    <string name="recording_time">Recording · %1$d s</string>
+    <string name="recording_time">Recording · %1$d:%2$02d</string>
     <string name="playing_take">Playing your last take</string>
     <string name="take_ready">Take saved · replay or export</string>
     <string name="take_limit">Five-minute take saved.</string>
@@ -32,6 +32,7 @@
     <string name="hear_preview">Hear a sample</string>
 
     <string name="controls">Controls</string>
+    <string name="key_haptics">Key haptics</string>
     <string name="transpose">Transpose</string>
 
     <string name="transpose_down">- Oct</string>
@@ -43,7 +44,7 @@
     <string name="current_octave">Oct %1$d</string>
 
     <!-- Premium Features -->
-    <string name="premium">Get Pro</string>
+    <string name="premium">Pro</string>
     <string name="premium_badge">PRO</string>
     <string name="upgrade_to_pro">Upgrade to Pro</string>
     <string name="pro_features_title">MIDI Piano Pro</string>

@@ -90,7 +90,7 @@
     <style name="Widget.MIDIPiano.Slider" parent="Widget.Material3.Slider">
         <item name="thumbColor">?attr/colorPrimary</item>
         <item name="trackColorActive">?attr/colorPrimary</item>
-        <item name="trackColorInactive">?attr/colorSurfaceVariant</item>
+        <item name="trackColorInactive">@color/control_stroke</item>
         <item name="haloColor">@color/md_theme_primary_transparent</item>
     </style>
 

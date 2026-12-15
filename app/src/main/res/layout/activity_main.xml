@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/studioRoot"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -9,34 +11,29 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/instrumentField"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            style="@style/Widget.MIDIPiano.InstrumentField"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="@string/instrument_prompt"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerLow"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
-            app:boxStrokeColor="?attr/colorOutlineVariant"
-            app:boxStrokeWidth="1dp"
-            app:boxStrokeWidthFocused="1.5dp"
-            app:endIconTint="?attr/colorOnSurfaceVariant"
-            app:hintTextColor="?attr/colorPrimary">
+            app:endIconMinSize="40dp"
+            app:hintEnabled="false"
+            app:startIconDrawable="@drawable/ic_music_note"
+            app:startIconMinSize="40dp">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/selector"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@android:color/transparent"
+                android:layout_height="48dp"
+                android:contentDescription="@string/instrument_prompt"
                 android:importantForAutofill="no"
+                android:ellipsize="end"
                 android:inputType="none"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="12dp"
+                android:paddingStart="0dp"
+                android:paddingVertical="0dp"
+                android:paddingEnd="0dp"
                 android:singleLine="true"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="15sp" />
+                android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -45,7 +42,12 @@
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:text="@string/premium" />
+            android:text="@string/premium"
+            app:icon="@drawable/ic_star_24"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconSize="16dp"
+            app:iconTint="@color/pro_badge_content" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/controlsButton"
@@ -70,7 +72,10 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:text="@string/record" />
+            android:text="@string/record"
+            app:icon="@drawable/ic_record"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/playButton"
@@ -79,7 +84,10 @@
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/replay" />
+            android:text="@string/replay"
+            app:icon="@drawable/ic_play"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/exportButton"
@@ -104,16 +112,32 @@
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
 
-        <TextView
-            android:id="@+id/sessionStatus"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="12dp"
             android:layout_weight="1"
-            android:maxLines="2"
-            android:text="@string/studio_hint"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/recordDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_record_dot"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/sessionStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="2"
+                android:text="@string/studio_hint"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -149,6 +173,15 @@
                 app:icon="@drawable/ic_octave_plus" />
         </LinearLayout>
     </LinearLayout>
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/playbackProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:max="1000"
+        android:visibility="invisible"
+        app:trackCornerRadius="2dp"
+        app:trackThickness="4dp" />
     <com.flaze.PianoKeyboardView android:id="@+id/pianoKeyboard" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-    <FrameLayout android:id="@+id/ad_container" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" android:contentDescription="@string/cd_ad_banner" />
+    <FrameLayout android:id="@+id/ad_container" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:background="@drawable/bg_ad_container" android:clipToOutline="true" android:visibility="gone" android:contentDescription="@string/cd_ad_banner" />
 </LinearLayout>

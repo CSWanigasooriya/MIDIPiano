@@ -31,47 +31,6 @@
             android:layout_marginTop="12dp"
             android:text="@string/appearance" />
 
-        <!-- Transpose Section -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_lg"
-            android:text="@string/transpose"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="?attr/colorOnSurface" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/transposeDown"
-                style="@style/Widget.MIDIPiano.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/transpose_down"
-                app:icon="@drawable/ic_arrow_down"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_sm"
-                app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Medium" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/transposeUp"
-                style="@style/Widget.MIDIPiano.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_md"
-                android:layout_weight="1"
-                android:text="@string/transpose_up"
-                app:icon="@drawable/ic_arrow_up"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_sm"
-                app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Medium" />
-        </LinearLayout>
-
         <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -181,6 +140,8 @@
         </LinearLayout>
 
 
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/hapticsSwitch"
+            android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="16dp" android:text="@string/key_haptics" />
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/labelsSwitch"
             android:layout_width="match_parent" android:layout_height="48dp" android:text="@string/note_labels" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"

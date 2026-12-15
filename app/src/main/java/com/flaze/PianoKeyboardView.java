@@ -12,9 +12,11 @@ import android.graphics.Shader;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.SparseIntArray;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.AnimationUtils;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
@@ -33,14 +35,19 @@ public final class PianoKeyboardView extends View {
     private final RectF rect = new RectF();
     private final SparseIntArray fingers = new SparseIntArray();
     private final int[] held = new int[24];
+    private final boolean[] shown = new boolean[24];
     private final KeyAccessibility accessibility;
     private int base = 48;
     private int whiteCount = 7;
     private int touchGeneration;
     private boolean labels = true;
     private NoteListener listener;
-    private LinearGradient whiteFinish, blackFinish;
+    private LinearGradient whiteFinish, blackFinish, whiteGlow, blackGlow;
     private boolean dark;
+    private boolean haptics = true;
+    /** Per-key press depth, 0 (up) to 1 (down); eased each frame so presses and releases animate. */
+    private final float[] depth = new float[24];
+    private long lastFrame;
 
     public PianoKeyboardView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -52,6 +59,16 @@ public final class PianoKeyboardView extends View {
     public void setNoteListener(NoteListener listener) { this.listener = listener; }
     public void setBase(int note) { releaseAll(); base = note; accessibility.invalidateRoot(); invalidate(); }
     public void setLabels(boolean value) { labels = value; invalidate(); }
+    public void setHaptics(boolean value) { haptics = value; }
+    /** Lights a key for a note played by the app itself (replay), without touching audio or listeners. */
+    public void showNote(int note, boolean on) {
+        int key = note - base;
+        if (key < 0 || key >= shown.length) return;
+        shown[key] = on; invalidate();
+    }
+    private void tap() {
+        if (haptics) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+    }
     private float width() { return getWidth() / (float) whiteCount; }
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         releaseAll();
@@ -60,6 +77,8 @@ public final class PianoKeyboardView extends View {
         whiteFinish = new LinearGradient(0, 0, 0, h, dark ? 0xFFB7C8C5 : 0xFFFFFFFF,
                 dark ? 0xFF859D98 : 0xFFDDE6E2, Shader.TileMode.CLAMP);
         blackFinish = new LinearGradient(0, 0, 0, h * .61f, 0xFF39474D, 0xFF0B1217, Shader.TileMode.CLAMP);
+        whiteGlow = new LinearGradient(0, 0, 0, h, 0xFFA8F0E0, 0xFF43C9AE, Shader.TileMode.CLAMP);
+        blackGlow = new LinearGradient(0, 0, 0, h * .61f, 0xFF2C9F8B, 0xFF0F5A4E, Shader.TileMode.CLAMP);
         accessibility.invalidateRoot();
     }
 
@@ -80,20 +99,44 @@ public final class PianoKeyboardView extends View {
     @Override protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
         canvas.drawColor(dark ? 0xFF09110F : 0xFF53635E);
+        stepAnimation();
         for (int key : WHITE) if (key < (whiteCount == 7 ? 12 : 24)) drawKey(canvas, key, false);
         for (int key : BLACK) if (key < (whiteCount == 7 ? 12 : 24)) drawKey(canvas, key, true);
+    }
+    /** Eases every key toward its target depth: fast attack, softer release. */
+    private void stepAnimation() {
+        long now = AnimationUtils.currentAnimationTimeMillis();
+        float dt = lastFrame == 0 ? 16 : Math.min(48, now - lastFrame);
+        lastFrame = now;
+        boolean moving = false;
+        for (int i = 0; i < depth.length; i++) {
+            float target = held[i] > 0 || shown[i] ? 1f : 0f, d = depth[i];
+            if (d == target) continue;
+            float rate = target > d ? .035f : .011f;
+            d += (target - d) * (1f - (float) Math.exp(-dt * rate));
+            if (Math.abs(target - d) < .01f) d = target; else moving = true;
+            depth[i] = d;
+        }
+        if (moving) postInvalidateOnAnimation(); else lastFrame = 0;
     }
     private void drawKey(Canvas canvas, int key, boolean black) {
         rect.set(bounds(key));
         float density = getResources().getDisplayMetrics().density;
         rect.inset(density, density);
-        boolean pressed = held[key] > 0;
-        paint.setShader(pressed ? null : black ? blackFinish : whiteFinish);
-        paint.setColor(pressed ? 0xFF64D8C0 : Color.WHITE);
+        float press = depth[key];
+        paint.setAlpha(255);
+        paint.setShader(black ? blackFinish : whiteFinish);
+        paint.setColor(Color.WHITE);
         canvas.drawRoundRect(rect, 4 * density, 4 * density, paint);
+        if (press > 0) {
+            paint.setShader(black ? blackGlow : whiteGlow);
+            paint.setAlpha(Math.round(press * 255));
+            canvas.drawRoundRect(rect, 4 * density, 4 * density, paint);
+            paint.setAlpha(255);
+        }
         paint.setShader(null);
         paint.setColor(black ? 0xFF060D11 : dark ? 0xFF526D66 : 0xFFACBDB6);
-        canvas.drawRoundRect(rect.left, rect.bottom - (pressed ? 2 : 5) * density,
+        canvas.drawRoundRect(rect.left, rect.bottom - (5 - 3 * press) * density,
                 rect.right, rect.bottom, 2 * density, 2 * density, paint);
         if (black) {
             paint.setColor(0xFF63747C);
@@ -120,6 +163,7 @@ public final class PianoKeyboardView extends View {
     public void releaseAll() {
         touchGeneration++;
         fingers.clear();
+        java.util.Arrays.fill(shown, false);
         for (int i = 0; i < held.length; i++) {
             if (held[i] > 0) { held[i] = 1; release(i); }
         }
@@ -132,11 +176,12 @@ public final class PianoKeyboardView extends View {
             int key = hit(event.getX(index), event.getY(index));
             fingers.put(event.getPointerId(index), key);
             press(key);
+            if (key >= 0) tap();
         } else if (action == MotionEvent.ACTION_MOVE) {
             for (int i = 0; i < event.getPointerCount(); i++) {
                 int id = event.getPointerId(i), before = fingers.get(id, -1);
                 int next = hit(event.getX(i), event.getY(i));
-                if (before != next) { release(before); press(next); fingers.put(id, next); }
+                if (before != next) { release(before); press(next); fingers.put(id, next); if (next >= 0) tap(); }
             }
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
             int id = event.getPointerId(index);
