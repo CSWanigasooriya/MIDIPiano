@@ -18,12 +18,12 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.gms.ads.AdListener;
@@ -93,11 +93,9 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
     }
 
     @Override protected void onCreate(Bundle state) {
+        // Edge-to-edge with transparent system bars; icon contrast follows the active light/dark theme.
+        EdgeToEdge.enable(this);
         super.onCreate(state);
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        boolean light = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(light);
-        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(light);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         setContentView(R.layout.activity_main);
         View root = findViewById(R.id.studioRoot);

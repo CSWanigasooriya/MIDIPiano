@@ -43,7 +43,10 @@ android {
     buildTypes {
         release {
             if (System.getenv('ANDROID_KEYSTORE_PATH')) signingConfig = signingConfigs.release
-            minifyEnabled = false
+            // R8 shrinking + obfuscation (Play flags 0% obfuscation). The mapping file is bundled
+            // into the AAB so Play can deobfuscate crash stack traces automatically.
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
         }
     }
@@ -65,7 +68,7 @@ android {
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.1'
-    implementation 'com.google.android.material:material:1.13.0'
+    implementation 'com.google.android.material:material:1.14.0'
     implementation 'androidx.activity:activity:1.12.2'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
@@ -81,7 +84,7 @@ dependencies {
 
     // AdMob - banner only (no startup/app-open/interstitial logic).
     // Latest version: https://developers.google.com/admob/android/rel-notes
-    implementation 'com.google.android.gms:play-services-ads:24.9.0'
+    implementation 'com.google.android.gms:play-services-ads:25.6.0'
 
     // Consent (Google UMP) - required for Play compliance in EEA/UK.
     // Latest version: https://developers.google.com/admob/android/privacy/release-notes

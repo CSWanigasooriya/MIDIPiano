@@ -12,10 +12,21 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Keep line numbers so Play can de-obfuscate crash stack traces using the bundled mapping file,
+# while hiding the original source file names.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# MidiDriver 1.29 (local AAR, ships no consumer rules): libmidi.so binds to its native methods
+# and fields by name over JNI, so the whole package must keep its names.
+-keep class org.billthefarmer.mididriver.** { *; }
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
+# WorkManager (transitive via play-services-ads) uses Room 2.2.5, whose consumer rule keeps
+# RoomDatabase subclasses but not their constructors. R8 full mode strips the no-arg constructor
+# Room instantiates reflectively, crashing androidx.startup at app launch.
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}

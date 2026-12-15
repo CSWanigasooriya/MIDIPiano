@@ -39,9 +39,8 @@
         <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
         <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
 
-        <!-- Edge-to-edge -->
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Edge-to-edge: system bar colours are handled by EdgeToEdge.enable() in MainActivity;
+             android:statusBarColor / android:navigationBarColor are deprecated from Android 15. -->
         <item name="android:windowLightStatusBar">true</item>
 
         <!-- Bottom sheet styling - Material 3 -->
