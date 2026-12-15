@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Play feature graphic: 1024x500 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --teal:#64d8c0; --gold:#ffd76a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1024px; height: 500px; overflow: hidden; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    color: #fff; position: relative;
+    background:
+      radial-gradient(520px 420px at 78% 20%, rgba(100,216,192,.30), transparent 62%),
+      radial-gradient(420px 360px at 4% 95%, rgba(255,215,106,.10), transparent 60%),
+      linear-gradient(160deg, #0a1512 0%, #0d2420 60%, #081210 100%);
+  }
+  .brand { position: absolute; left: 64px; top: 78px; width: 500px; }
+  .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 2px rgba(255,255,255,.12); display:block; }
+  h1 { margin-top: 28px; font-size: 76px; line-height: 1; font-weight: 800; letter-spacing: -2px; }
+  h1 em { font-style: normal; color: var(--teal); }
+  .tag { margin-top: 18px; font-size: 32px; font-weight: 600; color: rgba(255,255,255,.82); letter-spacing: .2px; }
+  .tag b { color: var(--gold); font-weight: 700; }
+  .sub { margin-top: 12px; font-size: 21px; color: rgba(255,255,255,.6); }
+  .ph { position: absolute; border-radius: 34px; padding: 7px; background: #1b2b28;
+        box-shadow: 0 0 0 1.5px rgba(255,255,255,.09), 0 30px 60px rgba(0,0,0,.55); }
+  .ph img { display:block; width:100%; border-radius: 28px; }
+  .a { width: 262px; left: 598px; top: 64px;  transform: rotate(7deg); z-index: 1; }
+  .b { width: 262px; left: 806px; top: 112px; transform: rotate(7deg); z-index: 2; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <img class="icon" src="../../app/src/main/ic_launcher-playstore.png">
+    <h1>MIDI <em>Piano</em></h1>
+    <div class="tag">Play. <b>Record.</b> Replay.</div>
+    <div class="sub">A pocket piano studio for your ideas</div>
+  </div>
+  <div class="ph a"><img src="../raw/01_idle_dark.png"></div>
+  <div class="ph b"><img src="../raw/03_replay_dark.png"></div>
+</body>
+</html>
