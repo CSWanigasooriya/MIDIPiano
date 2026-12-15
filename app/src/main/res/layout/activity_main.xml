@@ -73,6 +73,11 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:text="@string/record"
+            android:maxLines="1"
+            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeMinTextSize="7sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform"
             app:icon="@drawable/ic_record"
             app:iconGravity="textStart"
             app:iconPadding="8dp" />
@@ -85,6 +90,11 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="@string/replay"
+            android:maxLines="1"
+            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeMinTextSize="7sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform"
             app:icon="@drawable/ic_play"
             app:iconGravity="textStart"
             app:iconPadding="8dp" />
@@ -110,7 +120,7 @@
             app:icon="@drawable/ic_studio_metronome"
             app:iconTint="@color/metronome_icon" />
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical">
 
         <LinearLayout
             android:layout_width="0dp"

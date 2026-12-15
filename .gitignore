@@ -14,3 +14,6 @@ service-account*.json
 .externalNativeBuild
 .cxx
 local.properties
+
+# Duplicate full-size PNG exports of the Play screenshots (JPEGs live in store-listing/upload)
+store-listing/phone/
