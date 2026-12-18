@@ -5,7 +5,9 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -42,12 +44,21 @@ public final class PianoKeyboardView extends View {
     private int touchGeneration;
     private boolean labels = true;
     private NoteListener listener;
-    private LinearGradient whiteFinish, blackFinish, whiteGlow, blackGlow;
+    private LinearGradient whiteFinish, blackFinish, blackFade, whiteGlow, blackGlow;
     private boolean dark;
     private boolean haptics = true;
     /** Per-key press depth, 0 (up) to 1 (down); eased each frame so presses and releases animate. */
     private final float[] depth = new float[24];
     private long lastFrame;
+    private final RectF inner = new RectF();
+    private final Path path = new Path();
+    private final Matrix matrix = new Matrix();
+    private final float[] radii = new float[8];
+    /** Unit-width horizontal gradients, stretched over each key with a local matrix. */
+    private final LinearGradient sideShade = new LinearGradient(0, 0, 1, 0,
+            new int[]{0x2E000000, 0x00000000, 0x00000000, 0x2E000000}, new float[]{0, .06f, .94f, 1}, Shader.TileMode.CLAMP);
+    private final LinearGradient blackSheen = new LinearGradient(0, 0, 1, 0,
+            new int[]{0xFF161616, 0xFF525252, 0xFF161616}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP);
 
     public PianoKeyboardView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -74,9 +85,11 @@ public final class PianoKeyboardView extends View {
         releaseAll();
         whiteCount = w / getResources().getDisplayMetrics().density >= 700 ? 14 : 7;
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        whiteFinish = new LinearGradient(0, 0, 0, h, dark ? 0xFFB7C8C5 : 0xFFFFFFFF,
-                dark ? 0xFF859D98 : 0xFFDDE6E2, Shader.TileMode.CLAMP);
-        blackFinish = new LinearGradient(0, 0, 0, h * .61f, 0xFF39474D, 0xFF0B1217, Shader.TileMode.CLAMP);
+        whiteFinish = new LinearGradient(0, 0, 0, h,
+                dark ? new int[]{0xFF8E9694, 0xFFC4CCCA, 0xFFB2BAB8} : new int[]{0xFFC6C6C6, 0xFFF5F5F5, 0xFFE4E4E4},
+                new float[]{0, .55f, 1}, Shader.TileMode.CLAMP);
+        blackFinish = new LinearGradient(0, 0, 0, h * .61f, 0xFF262626, 0xFF000000, Shader.TileMode.CLAMP);
+        blackFade = new LinearGradient(0, 0, 0, h * .61f, 0x00000000, 0xA0000000, Shader.TileMode.CLAMP);
         whiteGlow = new LinearGradient(0, 0, 0, h, 0xFFA8F0E0, 0xFF43C9AE, Shader.TileMode.CLAMP);
         blackGlow = new LinearGradient(0, 0, 0, h * .61f, 0xFF2C9F8B, 0xFF0F5A4E, Shader.TileMode.CLAMP);
         accessibility.invalidateRoot();
@@ -119,36 +132,121 @@ public final class PianoKeyboardView extends View {
         }
         if (moving) postInvalidateOnAnimation(); else lastFrame = 0;
     }
+    /** Rect with square top corners and rounded bottom corners, like a key's front edge. */
+    private void bottomRounded(RectF r, float radius) {
+        for (int i = 4; i < 8; i++) radii[i] = radius;
+        path.reset();
+        path.addRoundRect(r, radii, Path.Direction.CW);
+    }
+    private void stretch(LinearGradient shader, float left, float right) {
+        matrix.setScale(right - left, 1);
+        matrix.postTranslate(left, 0);
+        shader.setLocalMatrix(matrix);
+    }
     private void drawKey(Canvas canvas, int key, boolean black) {
-        rect.set(bounds(key));
         float density = getResources().getDisplayMetrics().density;
-        rect.inset(density, density);
         float press = depth[key];
-        paint.setAlpha(255);
-        paint.setShader(black ? blackFinish : whiteFinish);
-        paint.setColor(Color.WHITE);
-        canvas.drawRoundRect(rect, 4 * density, 4 * density, paint);
-        if (press > 0) {
-            paint.setShader(black ? blackGlow : whiteGlow);
-            paint.setAlpha(Math.round(press * 255));
-            canvas.drawRoundRect(rect, 4 * density, 4 * density, paint);
-            paint.setAlpha(255);
+        rect.set(bounds(key));
+        paint.setStyle(Paint.Style.FILL);
+        if (black) drawBlack(canvas, density, press);
+        else {
+            rect.inset(.75f * density, 0);
+            rect.bottom -= .75f * density;
+            drawWhite(canvas, density, press);
         }
         paint.setShader(null);
-        paint.setColor(black ? 0xFF060D11 : dark ? 0xFF526D66 : 0xFFACBDB6);
-        canvas.drawRoundRect(rect.left, rect.bottom - (5 - 3 * press) * density,
-                rect.right, rect.bottom, 2 * density, 2 * density, paint);
-        if (black) {
-            paint.setColor(0xFF63747C);
-            canvas.drawLine(rect.left + 3 * density, rect.top + 2 * density,
-                    rect.right - 3 * density, rect.top + 2 * density, paint);
+        paint.setStyle(Paint.Style.FILL);
+        if (!black && labels) drawLabel(canvas, key, density);
+    }
+    /** Note name on a rounded chip sitting near the front of the key. */
+    private void drawLabel(Canvas canvas, int key, float density) {
+        String text = NAMES[key % 12] + ((base + key) / 12 - 1);
+        paint.setTextSize(Math.min(width() * .32f, 14 * getResources().getDisplayMetrics().scaledDensity));
+        paint.setTextAlign(Paint.Align.CENTER);
+        float chipH = paint.getTextSize() * 2.1f;
+        float chipW = Math.min(rect.width() - 6 * density, Math.max(chipH, paint.measureText(text) + 16 * density));
+        float bottom = rect.bottom - 9 * density;
+        inner.set(rect.centerX() - chipW / 2, bottom - chipH, rect.centerX() + chipW / 2, bottom);
+        paint.setColor(dark ? 0xFFB4DCC8 : 0xFFC6E9D6);
+        canvas.drawRoundRect(inner, 8 * density, 8 * density, paint);
+        paint.setColor(0xFF24382F);
+        Paint.FontMetrics fm = paint.getFontMetrics();
+        canvas.drawText(text, inner.centerX(), inner.centerY() - (fm.ascent + fm.descent) / 2, paint);
+    }
+    private void drawWhite(Canvas canvas, float density, float press) {
+        bottomRounded(rect, 6 * density);
+        paint.setShader(whiteFinish);
+        paint.setAlpha(255);
+        canvas.drawPath(path, paint);
+        if (press > 0) {
+            paint.setShader(whiteGlow);
+            paint.setAlpha(Math.round(press * 255));
+            canvas.drawPath(path, paint);
+            paint.setAlpha(255);
         }
-        if (!black && labels) {
-            paint.setColor(0xFF203B33);
-            paint.setTextSize(Math.min(width() * .32f, 14 * getResources().getDisplayMetrics().scaledDensity));
-            paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText(NAMES[key % 12] + ((base + key) / 12 - 1), rect.centerX(), rect.bottom - 12 * density, paint);
+        // Rounded sides: darker toward each edge, light in the middle.
+        stretch(sideShade, rect.left, rect.right);
+        paint.setShader(sideShade);
+        canvas.drawPath(path, paint);
+        // Front lip: the face of the key, shallower while the key is pressed.
+        float lip = (4 - 2 * press) * density;
+        canvas.save();
+        canvas.clipPath(path);
+        paint.setShader(null);
+        paint.setColor(0x24000000);
+        canvas.drawRect(rect.left, rect.bottom - lip, rect.right, rect.bottom, paint);
+        paint.setColor(dark ? 0x40FFFFFF : 0xB3FFFFFF);
+        canvas.drawRect(rect.left, rect.bottom - lip - density * .5f, rect.right, rect.bottom - lip + density * .5f, paint);
+        canvas.restore();
+        // Thin edge so neighbouring keys read as separate pieces.
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(density * .75f);
+        paint.setColor(0x4D000000);
+        canvas.drawPath(path, paint);
+    }
+    private void drawBlack(Canvas canvas, float density, float press) {
+        float l = rect.left, r = rect.right, t = rect.top, b = rect.bottom;
+        // Shadow thrown onto the white keys; it tightens as the key goes down.
+        float lift = 1 - .6f * press;
+        paint.setShader(null);
+        paint.setColor(0x15000000);
+        for (int i = 4; i >= 0; i--) {
+            float grow = i * 1.3f * density;
+            inner.set(l - grow + 1.5f * density * lift, t, r + grow + 1.5f * density * lift, b + 3 * density * lift + grow);
+            bottomRounded(inner, 7 * density);
+            canvas.drawPath(path, paint);
         }
+        // Outer body.
+        bottomRounded(rect, 5 * density);
+        paint.setShader(blackFinish);
+        paint.setAlpha(255);
+        canvas.drawPath(path, paint);
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(density * .75f);
+        paint.setColor(0x40FFFFFF);
+        canvas.drawPath(path, paint);
+        // Glossy raised face, sinking toward the front edge as it is pressed.
+        paint.setStyle(Paint.Style.FILL);
+        inner.set(l + 3.5f * density, t, r - 3.5f * density, b - (10 - 5 * press) * density);
+        bottomRounded(inner, 3 * density);
+        stretch(blackSheen, inner.left, inner.right);
+        paint.setShader(blackSheen);
+        canvas.drawPath(path, paint);
+        paint.setShader(blackFade);
+        canvas.drawPath(path, paint);
+        if (press > 0) {
+            paint.setShader(blackGlow);
+            paint.setAlpha(Math.round(press * 220));
+            canvas.drawPath(path, paint);
+            paint.setAlpha(255);
+        }
+        // Light rim around the face.
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(density);
+        paint.setColor(0x73FFFFFF);
+        canvas.drawPath(path, paint);
     }
     private void press(int key) {
         if (key < 0) return;
