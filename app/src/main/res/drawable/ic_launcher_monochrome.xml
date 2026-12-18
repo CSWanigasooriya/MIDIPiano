@@ -2,7 +2,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.8" android:scaleY="0.8" android:pivotX="54" android:pivotY="54">
+    <group android:scaleX="0.88" android:scaleY="0.88" android:pivotX="54" android:pivotY="54">
         <path android:pathData="M35.00,26.00H73.00A9.00,9.00 0 0 1 82.00,35.00V73.00A9.00,9.00 0 0 1 73.00,82.00H35.00A9.00,9.00 0 0 1 26.00,73.00V35.00A9.00,9.00 0 0 1 35.00,26.00ZM35.00,28.20H73.00A6.80,6.80 0 0 1 79.80,35.00V73.00A6.80,6.80 0 0 1 73.00,79.80H35.00A6.80,6.80 0 0 1 28.20,73.00V35.00A6.80,6.80 0 0 1 35.00,28.20Z" android:fillType="evenOdd" android:fillColor="#FFFFFFFF" />
         <path android:pathData="M36.60,28.00H37.80V80.00H36.60V28.00Z" android:fillColor="#FFFFFFFF" />
         <path android:pathData="M47.80,28.00H49.00V80.00H47.80V28.00Z" android:fillColor="#FFFFFFFF" />
