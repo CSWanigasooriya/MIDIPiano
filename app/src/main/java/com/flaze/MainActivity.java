@@ -20,6 +20,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -139,6 +140,7 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         sessionStatus = findViewById(R.id.sessionStatus);
         recordDot = findViewById(R.id.recordDot);
         playbackProgress = findViewById(R.id.playbackProgress);
+        applyCompactLayout(getResources().getConfiguration().screenHeightDp < 480);
         recordTint = recordButton.getBackgroundTintList();
         recordText = recordButton.getTextColors();
         recordIconTint = recordButton.getIconTint();
@@ -423,7 +425,14 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
     }
     private void updateSession() {
         if (recordButton == null) return;
-        recordButton.setText(recording ? R.string.stop : R.string.record);
+        String recordLabel = getString(recording ? R.string.stop : R.string.record);
+        if (compact) {
+            // No room for labels in the single row: icon only, with the timer on the Stop button.
+            long elapsed = recording ? (SystemClock.uptimeMillis() - recordStart) / 1000 : 0;
+            recordButton.setText(recording ? String.format(java.util.Locale.US, "%d:%02d", elapsed / 60, elapsed % 60) : "");
+            recordButton.setContentDescription(recordLabel);
+            setIconOnly(recordButton, !recording);
+        } else { recordButton.setText(recordLabel); recordButton.setContentDescription(null); setIconOnly(recordButton, false); }
         recordButton.setIconResource(recording ? R.drawable.ic_stop : R.drawable.ic_record);
         if (recording) {
             ColorStateList error = ColorStateList.valueOf(MaterialColors.getColor(recordButton, androidx.appcompat.R.attr.colorError));
@@ -433,7 +442,9 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
         } else {
             recordButton.setBackgroundTintList(recordTint); recordButton.setStrokeColor(recordStroke); recordButton.setTextColor(recordText); recordButton.setIconTint(recordIconTint);
         }
-        playButton.setText(playing ? R.string.stop : R.string.replay);
+        String playLabel = getString(playing ? R.string.stop : R.string.replay);
+        if (compact) { playButton.setText(""); playButton.setContentDescription(playLabel); setIconOnly(playButton, true); }
+        else { playButton.setText(playLabel); playButton.setContentDescription(null); setIconOnly(playButton, false); }
         playButton.setIconResource(playing ? R.drawable.ic_stop : R.drawable.ic_play);
         playButton.setEnabled(!recording && take.hasNotes()); exportButton.setEnabled(!recording && !playing && take.hasNotes());
         findViewById(R.id.selector).setEnabled(!playing);
@@ -542,8 +553,11 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
             container.post(() -> {
                 if (generation != adGeneration) return;
                 if (destroyed || billing.isPro() || !consent.canRequestAds()) { adsStarting = false; return; }
-                int width = Math.max(1,(int)(container.getWidth() / getResources().getDisplayMetrics().density));
-                if (width <= 1) width = Math.max(1,getResources().getConfiguration().screenWidthDp - 24);
+                // Sized from the screen, not the container: after a rotation the container still has its old width.
+                float density = getResources().getDisplayMetrics().density;
+                View studioRoot = findViewById(R.id.studioRoot);
+                int sides = studioRoot.getPaddingLeft() + studioRoot.getPaddingRight();
+                int width = Math.max(1,(int)(getResources().getConfiguration().screenWidthDp - (sides > 0 ? sides / density : 24)));
                 banner = new AdView(this);
                 banner.setAdUnitId(getString(BuildConfig.DEBUG ? R.string.admob_banner_ad_unit_id_test : R.string.admob_banner_ad_unit_id));
                 banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this,width));
@@ -569,7 +583,78 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
     }
     @Override public void onConfigurationChanged(@NonNull Configuration config) {
         super.onConfigurationChanged(config);
+        applyCompactLayout(config.screenHeightDp < 480);
+        updateSession();
         resetBanner(); loadBanner();
+    }
+    private boolean compact;
+    /** An icon-only button drops its text padding so the icon sits centred; with a label it gets normal padding. */
+    private void setIconOnly(MaterialButton button, boolean iconOnly) {
+        float d = getResources().getDisplayMetrics().density;
+        int side = iconOnly ? 0 : (int) (12 * d);
+        button.setPadding(side, button.getPaddingTop(), side, button.getPaddingBottom());
+        button.setIconPadding(iconOnly ? 0 : (int) (8 * d));
+    }
+    /**
+     * On short screens (phones in landscape) the control rows plus the ad leave the keys too little
+     * height, so every control moves into the top row and the hint line is dropped. The views are
+     * reparented, never recreated, so a take in progress is not interrupted by rotating.
+     */
+    private void applyCompactLayout(boolean value) {
+        if (value == compact) return;
+        compact = value;
+        float d = getResources().getDisplayMetrics().density;
+        ViewGroup toolbar = findViewById(R.id.toolbarRow), actions = findViewById(R.id.actionRow), status = findViewById(R.id.statusRow);
+        View record = recordButton, play = playButton, export = exportButton, metro = metroButton;
+        View statusGroup = findViewById(R.id.statusGroup), octave = findViewById(R.id.octaveGroup);
+        for (View v : new View[]{record, play, export, metro, octave, statusGroup}) ((ViewGroup) v.getParent()).removeView(v);
+        int row = (int) (48 * d), icon = (int) (48 * d);
+        // Icon-only Record/Replay in the single row (a square, like Export); the portrait pair shares the row equally.
+        LinearLayout.LayoutParams recordParams = compact ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, row) : new LinearLayout.LayoutParams(0, row, 1f);
+        LinearLayout.LayoutParams playParams = compact ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, row) : new LinearLayout.LayoutParams(0, row, 1f);
+        for (MaterialButton b : new MaterialButton[]{recordButton, playButton}) {
+            b.setMinWidth(compact ? icon : 0);
+            b.setMinimumWidth(compact ? icon : 0);
+        }
+        LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(icon, row);
+        LinearLayout.LayoutParams metroParams = new LinearLayout.LayoutParams(icon, row);
+        LinearLayout.LayoutParams octaveParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) ((compact ? 48 : 36) * d));
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        statusParams.setMarginEnd((int) (12 * d));
+        playParams.setMarginStart((int) (8 * d));
+        exportParams.setMarginStart((int) (8 * d));
+        metroParams.setMarginStart((int) (4 * d));
+        if (compact) {
+            recordParams.setMarginStart((int) (8 * d));
+            octaveParams.setMarginStart((int) (8 * d));
+            toolbar.addView(record, 1, recordParams);
+            toolbar.addView(play, 2, playParams);
+            toolbar.addView(export, 3, exportParams);
+            toolbar.addView(metro, 4, metroParams);
+            toolbar.addView(octave, 5, octaveParams);
+            toolbar.setClipChildren(false);
+            toolbar.setClipToPadding(false);
+            status.addView(statusGroup, 0, statusParams);
+        } else {
+            actions.addView(record, recordParams);
+            actions.addView(play, playParams);
+            actions.addView(export, exportParams);
+            actions.addView(metro, metroParams);
+            status.addView(statusGroup, 0, statusParams);
+            status.addView(octave, octaveParams);
+            toolbar.setClipChildren(true);
+            toolbar.setClipToPadding(true);
+        }
+        for (int id : new int[]{R.id.octaveDown, R.id.octaveUp}) {
+            ViewGroup.LayoutParams step = findViewById(id).getLayoutParams();
+            step.width = step.height = (int) ((compact ? 36 : 32) * d);
+        }
+        actions.setVisibility(compact ? View.GONE : View.VISIBLE);
+        status.setVisibility(compact ? View.GONE : View.VISIBLE);
+        ((ViewGroup.MarginLayoutParams) playbackProgress.getLayoutParams()).bottomMargin = (int) ((compact ? 4 : 8) * d);
+        ((ViewGroup.MarginLayoutParams) playbackProgress.getLayoutParams()).topMargin = (int) ((compact ? 4 : 0) * d);
+        ((ViewGroup.MarginLayoutParams) findViewById(R.id.ad_container).getLayoutParams()).topMargin = (int) ((compact ? 8 : 20) * d);
+        findViewById(R.id.studioRoot).requestLayout();
     }
     @Override protected void onPause() {
         finishRecording(); stopPreview(); stopPlayback(); stopMetronome(); silence(); resumed = false; audioReady = false;
