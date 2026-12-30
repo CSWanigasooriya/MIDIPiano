@@ -1,5 +1,22 @@
 plugins {
     id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
+
+// Only release builds are configured for Firebase (app/src/release/google-services.json),
+// so test runs from debug builds never reach the live Analytics numbers.
+googleServices {
+    missingGoogleServicesStrategy = com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.WARN
+}
+
+// Without the file the app builds but silently reports nothing, so fail the release instead.
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild') {
+        def config = file('src/release/google-services.json')
+        task.doFirst {
+            if (!config.exists()) throw new GradleException("Missing ${config}: download it from the Firebase project settings.")
+        }
+    }
 }
 
 android {
@@ -11,7 +28,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = Integer.parseInt(System.getenv('PLAY_VERSION_CODE') ?: '13')
-        versionName = "2.1"
+        versionName = "2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -93,6 +110,10 @@ dependencies {
     // Consent (Google UMP) - required for Play compliance in EEA/UK.
     // Latest version: https://developers.google.com/admob/android/privacy/release-notes
     implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+
+    // Google Analytics for Firebase: the user metrics shown in AdMob.
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-analytics'
 
     // Google Play Billing for in-app purchases (premium features)
     implementation 'com.android.billingclient:billing:8.3.0'

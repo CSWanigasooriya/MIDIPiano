@@ -32,6 +32,15 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />
 
+        <!-- Off until the UMP consent step allows it: see MainActivity.startAnalytics(). -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <!-- User counts don't need the advertising ID; AdMob's own use of it is unaffected. -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+
         <activity
             android:name="com.flaze.MainActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

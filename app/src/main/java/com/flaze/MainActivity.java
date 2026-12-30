@@ -52,6 +52,8 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.analytics.FirebaseAnalytics;
 
 import org.billthefarmer.mididriver.MidiDriver;
 
@@ -534,9 +536,15 @@ public class MainActivity extends AppCompatActivity implements BillingManager.Bi
     private void initConsent() {
         consent = UserMessagingPlatform.getConsentInformation(this);
         consent.requestConsentInfoUpdate(this,new ConsentRequestParameters.Builder().build(),
-                () -> { if (destroyed || isFinishing()) return; updatePrivacyButton(); UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error -> { updatePrivacyButton(); loadBanner(); }); },
-                error -> { updatePrivacyButton(); loadBanner(); });
+                () -> { if (destroyed || isFinishing()) return; updatePrivacyButton(); UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error -> { updatePrivacyButton(); startAnalytics(); loadBanner(); }); },
+                error -> { updatePrivacyButton(); startAnalytics(); loadBanner(); });
+        startAnalytics();
         loadBanner();
+    }
+    /** Starts Analytics once consent allows it; it then follows the choices UMP stores. */
+    private void startAnalytics() {
+        if (destroyed || !consent.canRequestAds() || FirebaseApp.getApps(this).isEmpty()) return;
+        FirebaseAnalytics.getInstance(this).setAnalyticsCollectionEnabled(true);
     }
     private void updatePrivacyButton() {
         if (controlsContent != null) controlsContent.findViewById(R.id.privacyButton).setVisibility(consent != null

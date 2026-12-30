@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 24, 2025**
+**Last updated: December 30, 2026**
 
 Chamath Wanigasooriya built the MIDI Piano app as a Free app with optional in-app purchases. This SERVICE is provided by Chamath Wanigasooriya at no cost for the basic version and is intended for use as is.
 
@@ -22,6 +22,7 @@ Link to privacy policy of third-party service providers used by the app:
 
 - [Google Play Services](https://www.google.com/policies/privacy/)
 - [Google AdMob](https://support.google.com/admob/answer/6128543)
+- [Google Analytics for Firebase](https://firebase.google.com/support/privacy)
 - [Google Play Billing](https://payments.google.com/payments/apis-secure/get_legal_document?ldo=0&ldt=privacynotice)
 
 ## Advertising
@@ -36,6 +37,17 @@ This app displays advertisements through Google AdMob. AdMob may collect and use
 You can opt out of personalized advertising by adjusting your device settings or through the consent dialog shown when you first use the app.
 
 **Pro Users:** If you purchase MIDI Piano Pro, all advertisements will be removed and no advertising data will be collected.
+
+## Analytics
+
+This app uses Google Analytics for Firebase to understand how many people use it and how. It may collect:
+
+- An app instance identifier
+- How the app is used (for example first opens, sessions, their length, in-app purchases and ad views)
+- Device information (device model, operating system, language)
+- Approximate location (country or region), derived from the IP address
+
+Analytics does not collect your advertising identifier in this app, and it receives nothing you play or record. It applies to both free and Pro users. Where a consent dialog is shown, Analytics waits for it and follows your choice, which you can change from the app's privacy options.
 
 ## In-App Purchases
 
@@ -63,7 +75,7 @@ I may employ third-party companies and individuals due to the following reasons:
 - To facilitate our Service
 - To provide the Service on our behalf
 - To perform Service-related services
-- To assist us in analyzing how our Service is used
+- To assist us in analyzing how our Service is used (Google Analytics for Firebase)
 - To display advertisements (Google AdMob)
 - To process in-app purchases (Google Play Billing)
 
@@ -99,9 +111,9 @@ These Services do not address anyone under the age of 13. I do not knowingly col
 
 I may update our Privacy Policy from time to time. Thus, you are advised to review this page periodically for any changes. I will notify you of any changes by posting the new Privacy Policy on this page.
 
-**This policy is effective as of December 24, 2025**
+**This policy is effective as of December 30, 2026**
 
-**Previous version effective: April 15, 2023**
+**Previous version effective: December 24, 2025**
 
 ## Contact Us
 

@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "836465416134",
+    "project_id": "midi-piano-49102",
+    "storage_bucket": "midi-piano-49102.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:836465416134:android:3867f67229d5212219c4c7",
+        "android_client_info": {
+          "package_name": "com.flaze"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCY6-ID5qEBHdKSDdOM5gFnCu8lSsq-kf8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      },
+      "admob_app_id": "ca-app-pub-7050428031963826~7800459932"
+    }
+  ],
+  "configuration_version": "1"
+}
